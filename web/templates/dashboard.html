@@ -1,0 +1,53 @@
+{% extends "base.html" %}{% block body %}
+<div class="page-head">
+  <div><div class="eyebrow">Price intelligence</div><h1>Forecast overview</h1></div>
+  <form class="date-filter" method="get">
+    <label for="month">Select a month
+      <input id="month" name="month" type="month" min="{{date_min}}" max="{{date_max}}" value="{{selected}}" aria-label="Select a month">
+    </label>
+    <button type="submit">View price</button>
+  </form>
+</div>
+<section class="kpis" aria-label="Forecast summary">
+  <div class="card kpi"><div class="kpi-label">Selected month</div><div class="kpi-value kpi-accent">{{selected_row.date}}</div></div>
+  <div class="card kpi"><div class="kpi-label">{% if selected_row.is_forecast %}Forecast price{% else %}Recorded price{% endif %}</div><div class="kpi-value">{{selected_row.value|floatformat:0}}</div></div>
+  <div class="card kpi"><div class="kpi-label">{% if selected_row.is_forecast %}Model error{% else %}Historical data{% endif %}</div><div class="kpi-value kpi-range">{% if selected_row.is_forecast %}{{d.mape}}% MAPE{% else %}{{d.history|length}} months{% endif %}</div></div>
+</section>
+<section class="content-grid">
+  <div class="card chart-card">
+    <div class="chart-head"><h2>Price trend</h2><span class="kpi-label">Full history &amp; forecast</span></div>
+    <div class="chart-wrap"><canvas id="c" aria-label="Price history and forecast chart"></canvas></div>
+  </div>
+  <aside class="card detail">
+    <h2>Selected month</h2>
+    <div class="detail-feature"><span>{% if selected_row.is_forecast %}Forecast price{% else %}Recorded price{% endif %}</span><strong>{{selected_row.value|floatformat:0}}</strong></div>
+    {% if selected_row.is_forecast %}
+    <div class="detail-row"><span>Low estimate</span><strong>{{selected_row.low|floatformat:0}}</strong></div>
+    <div class="detail-row"><span>High estimate</span><strong>{{selected_row.high|floatformat:0}}</strong></div>
+    <div class="detail-row"><span>Forecast range</span><strong>{{selected_row.range|floatformat:0}}</strong></div>
+    {% else %}
+    <div class="detail-row"><span>Data type</span><strong>Historical actual</strong></div>
+    {% endif %}
+  </aside>
+</section>
+<section class="card forecast-table" aria-label="Complete historical prices">
+  <div class="table-heading"><h2>Historical prices</h2><span>{{d.history|length}} monthly records from the CSV</span></div>
+  <div class="scroll history-scroll"><table><thead><tr><th>Month</th><th>Recorded price</th><th>Type</th></tr></thead><tbody>
+  {% for row in d.history %}<tr><td><a href="?month={{row.date}}">{{row.date}}</a></td><td>{{row.price|floatformat:0}}</td><td>Actual</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+<section class="card forecast-table" aria-label="Forecast table">
+  <div class="table-heading"><h2>Upcoming forecast</h2><span>{{d.forecast|length}} forecast months</span></div>
+  <div class="scroll"><table><thead><tr><th>Month</th><th>Forecast</th><th>Low</th><th>High</th></tr></thead><tbody>
+  {% for f in d.forecast %}<tr><td><a href="?month={{f.date}}">{{f.date}}</a></td><td>{{f.forecast|floatformat:0}}</td><td>{{f.low|floatformat:0}}</td><td>{{f.high|floatformat:0}}</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{{d|json_script:"data"}}<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const d=JSON.parse(document.getElementById("data").textContent),h=d.history,f=d.forecast,pad=Array(h.length).fill(null);
+const line=(label,key,color,fill=false)=>({label,data:pad.concat(f.map(r=>r[key])),borderColor:color,backgroundColor:fill?color+"22":"transparent",borderWidth:2,pointRadius:0,fill});
+new Chart(document.getElementById("c"),{type:"line",data:{labels:h.concat(f).map(r=>r.date),datasets:[
+  {label:"Actual",data:h.map(r=>r.price),borderColor:"#1f6f50",backgroundColor:"#1f6f5022",borderWidth:2,pointRadius:0,tension:.25},
+  line("Forecast","forecast","#dcae55"),line("Low","low","#a9c7b6"),line("High","high","#a9c7b6","-1")
+]},options:{maintainAspectRatio:false,responsive:true,interaction:{mode:"index",intersect:false},plugins:{legend:{position:"bottom"}},scales:{x:{grid:{display:false},ticks:{autoSkip:true,maxTicksLimit:14,maxRotation:0}},y:{grid:{color:"#edf2ef"},ticks:{callback:v=>v.toLocaleString()}}}}});
+</script>{% endblock %}

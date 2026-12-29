@@ -1,0 +1,10 @@
+django
+fastapi
+uvicorn
+pandas
+numpy
+matplotlib
+statsmodels
+scikit-learn
+jupyter
+django-allauth[socialaccount]

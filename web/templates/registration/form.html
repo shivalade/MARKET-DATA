@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load socialaccount %}
+{% block body %}
+<section class="auth-layout">
+  <div class="auth-visual">
+    <span class="auth-kicker">MARKET INTELLIGENCE</span>
+    <h1>Make clearer pricing decisions.</h1>
+    <p>Review historical trends, expected prices, and forecast ranges in one focused workspace.</p>
+  </div>
+  <div class="card auth">
+    <div class="auth-brand">M</div>
+    <h1>{{title}}</h1>
+    <p class="auth-subtitle">{% if title == "Log in" %}Welcome back. Sign in to continue.{% else %}Create your account to open the forecast.{% endif %}</p>
+    {% if title == "Log in" and google_configured %}
+    {% provider_login_url "google" as google_login_url %}
+    <a class="google-button" href="{{google_login_url}}" aria-label="Continue with Google">
+      <span class="google-g">G</span><span>Continue with Google</span>
+    </a>
+    <div class="divider"><span>or continue with email</span></div>
+    {% endif %}
+    <form method="post">{% csrf_token %}{{form.as_p}}<button>{{title}}</button></form>
+    <p class="auth-switch">{% if title == "Log in" %}New here? <a href="/accounts/signup/">Create account</a>{% else %}Have an account? <a href="/accounts/login/">Log in</a>{% endif %}</p>
+  </div>
+</section>
+{% endblock %}
